@@ -38,6 +38,23 @@ def quantize_q111(x):
     Q = np.clip(Q, -2048, 2047).astype(np.int16)
     return I, Q
 
+def radix2(x: np.ndarray):
+    np_ = len(x)
+    if np_ == 1:
+        X = x
+        return X
+    else:
+        xe = x[::2]
+        xo = x[1::2]
+        xe = radix2(xe)
+        xo = radix2(xo)
+        omega = np.exp(-2 * np.pi * 1j/np_);
+        k = np.arange(0, np_ // 2).reshape(-1, 1)
+        w = omega ** k
+        xo = w * xo
+        X = np.vstack((xe + xo, xe - xo))
+        return X
+
 def write_iq_file(filename, I, Q, hex=True):
     with open(filename, "w") as f:
         for i, q in zip(I, Q):
@@ -74,13 +91,21 @@ elif res_bits == 15:
 x_fixed = (I_fixed.astype(np.float64) + 1j * Q_fixed.astype(np.float64))/2**res_bits
 
 X_golden = np.fft.fft(x_fixed)
+X = radix2(x_fixed)
+
 
 write_iq_file("qam_input.txt", I_fixed, Q_fixed)
 
-plt.figure(figsize=(12,5))
-plt.plot(20*np.log10(np.abs(X_golden) + 1e-12))
-plt.title("Golden FFT")
-plt.xlabel("FFT Bin")
-plt.ylabel("Magnitude (dB)")
-plt.grid()
+fig, (ax1, ax2) = plt.subplots(2,1,figsize=(12,5))
+ax1.plot(20*np.log10(np.abs(X_golden) + 1e-12))
+ax1.set_title("Golden FFT")
+ax1.set_xlabel("FFT Bin")
+ax1.set_ylabel("Magnitude (dB)")
+
+ax2.plot(20*np.log10(np.abs(X) + 1e-12))
+ax2.set_title("Radix2 FFT")
+ax2.set_xlabel("FFT Bin")
+ax2.set_ylabel("Magnitude (dB)")
+
+plt.tight_layout()
 plt.show()

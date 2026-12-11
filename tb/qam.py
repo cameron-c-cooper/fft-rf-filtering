@@ -55,21 +55,24 @@ def write_iq_file(filename, I, Q, hex=True):
 # print("average power:", np.mean(np.abs(qam)**2))
 
 N = 256
-x = generate_qam(N, M=16)/2
+x = generate_qam(32, M=16)/2
 
-X = np.fft.fft(x, n=N)
-X_shifted = np.fft.fftshift(X)
+sps = 8
+x_up = np.repeat(x,sps)
 
 I_fixed: np.ndarray = np.array([])
 Q_fixed: np.ndarray = np.array([])
 
 res_bits = 11
 if res_bits == 11:
-    I_fixed, Q_fixed = quantize_q111(x)
+    I_fixed, Q_fixed = quantize_q111(x_up)
+    # I_fixed, Q_fixed = quantize_q111(x)
 elif res_bits == 15:
-    I_fixed, Q_fixed = quantize_q115(x)
+    I_fixed, Q_fixed = quantize_q115(x_up)
+    # I_fixed, Q_fixed = quantize_q115(x)
 
 x_fixed = (I_fixed.astype(np.float64) + 1j * Q_fixed.astype(np.float64))/2**res_bits
+
 X_golden = np.fft.fft(x_fixed)
 
 write_iq_file("qam_input.txt", I_fixed, Q_fixed)

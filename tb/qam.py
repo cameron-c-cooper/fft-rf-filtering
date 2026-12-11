@@ -1,5 +1,11 @@
 #!/bin/python3
 
+#TODO: Implement fixed point instead of floating point ref for the fft
+#TODO: Add in other waves, pulse shapig and upconvert.
+#       Will be QAM energy into narrowband around dc, the multiplying by 
+#       exp(j*2pi*k * n/N) where k is the bin. Then, after adding in a sine
+#       interferer at a different bin there should be a distint increase
+
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -49,7 +55,7 @@ def write_iq_file(filename, I, Q, hex=True):
 # print("average power:", np.mean(np.abs(qam)**2))
 
 N = 256
-x = generate_qam(N, M=16)
+x = generate_qam(N, M=16)/2
 
 X = np.fft.fft(x, n=N)
 X_shifted = np.fft.fftshift(X)

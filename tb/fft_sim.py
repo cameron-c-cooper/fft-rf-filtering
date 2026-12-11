@@ -170,6 +170,8 @@ x_fixed = (I_fixed.astype(np.float64) + 1j * Q_fixed.astype(np.float64))/2**res_
 X_golden = np.fft.fft(x_fixed)
 X = radix2(x_fixed)
 
+write_iq_file("expected_bins.txt", buf_I * N/2**res_bits, buf_Q * N/2**res_bits)
+
 # write_iq_file("qam_input.txt", I_fixed, Q_fixed)
 
 fig, (ax1, ax2) = plt.subplots(2,1,figsize=(12,5))

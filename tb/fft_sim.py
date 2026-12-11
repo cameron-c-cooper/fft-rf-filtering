@@ -8,6 +8,17 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
+from pathlib import Path
+
+# W_I, W_Q
+def calc_twiddle(n: int, q="q111"):
+    k = np.arange(n // 2)
+    w = np.exp(-2j * np.pi * k / n)
+    if q == "q111":
+        return quantize_q111(w)
+    else:
+        return quantize_q115(w)
+
 
 def generate_qam(num_symbols: int, M:int=16, seed:int=1234):
     rng = np.random.default_rng(seed)
@@ -65,13 +76,17 @@ def write_iq_file(filename, I, Q, hex=True):
             else:
                 f.write(f"{int(i)} {int(q)}\n")
 
-
 # qam = generate_qam(4096)
 # print(qam[:20])
 # print(f"len of qam: {len(qam)}")
 # print("average power:", np.mean(np.abs(qam)**2))
 
 N = 256
+
+a, b = calc_twiddle(N)
+if not Path("twiddle_rom.txt").is_file():
+    write_iq_file("twiddle_rom.txt", a, b)
+
 x = generate_qam(32, M=16)/2
 
 sps = 8

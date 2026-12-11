@@ -1,11 +1,11 @@
 #!/bin/python3
 
 import numpy as np
-import matplotlib as plt
+import matplotlib.pyplot as plt
 
-def generate_qam(num_symbols, M=16, seed=1234):
+def generate_qam(num_symbols: int, M:int=16, seed:int=1234):
     rng = np.random.default_rng(seed)
-    bits_per_axis = int(np.sqrt(M)) # M = 2^(2 + 2n))
+    bits_per_axis = int(np.sqrt(M)) # M = 2^(2 + 2n)), thus bpa = 2^(1+n)
     levels = np.arange(-(bits_per_axis - 1),
                        bits_per_axis, 2)
     I = rng.choice(levels,num_symbols)
@@ -14,7 +14,64 @@ def generate_qam(num_symbols, M=16, seed=1234):
     syms = (I + 1j * Q) / norm
     return syms
 
-qam = generate_qam(1024)
-print(qam[:10])
-print("average power:", np.mean(np.abs(qam)**2))
+def quantize_q115(x):
+    scale = 2**15
+    I = np.round(np.real(x) * scale)
+    Q = np.round(np.imag(x) * scale)
 
+    I = np.clip(I, -32768, 32767).astype(np.int16)
+    Q = np.clip(Q, -32768, 32767).astype(np.int16)
+    return I, Q
+
+def quantize_q111(x):
+    scale = 2**11
+    I = np.round(np.real(x) * scale)
+    Q = np.round(np.imag(x) * scale)
+
+    I = np.clip(I, -2048, 2047).astype(np.int16)
+    Q = np.clip(Q, -2048, 2047).astype(np.int16)
+    return I, Q
+
+def write_iq_file(filename, I, Q, hex=True):
+    with open(filename, "w") as f:
+        for i, q in zip(I, Q):
+            if hex:
+                i_hex = int(i) & 0xffff
+                q_hex = int(q) & 0xffff
+                f.write(f"{i_hex:04X} {q_hex:04X}\n")
+            else:
+                f.write(f"{int(i)} {int(q)}\n")
+
+
+# qam = generate_qam(4096)
+# print(qam[:20])
+# print(f"len of qam: {len(qam)}")
+# print("average power:", np.mean(np.abs(qam)**2))
+
+N = 256
+x = generate_qam(N, M=16)
+
+X = np.fft.fft(x, n=N)
+X_shifted = np.fft.fftshift(X)
+
+I_fixed: np.ndarray = np.array([])
+Q_fixed: np.ndarray = np.array([])
+
+res_bits = 11
+if res_bits == 11:
+    I_fixed, Q_fixed = quantize_q111(x)
+elif res_bits == 15:
+    I_fixed, Q_fixed = quantize_q115(x)
+
+x_fixed = (I_fixed.astype(np.float64) + 1j * Q_fixed.astype(np.float64))/2**res_bits
+X_golden = np.fft.fft(x_fixed)
+
+write_iq_file("qam_input.txt", I_fixed, Q_fixed)
+
+plt.figure(figsize=(12,5))
+plt.plot(20*np.log10(np.abs(X_golden) + 1e-12))
+plt.title("Golden FFT")
+plt.xlabel("FFT Bin")
+plt.ylabel("Magnitude (dB)")
+plt.grid()
+plt.show()

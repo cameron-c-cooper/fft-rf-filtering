@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-import fft_package::complex_t;
+import fft_pkg::complex_t;
 
 module tb_butterfly;
 	localparam int W             = 16;

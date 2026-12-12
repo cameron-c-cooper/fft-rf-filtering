@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE.txt file or at
 // https://opensource.org/licenses/MIT.
 
-import fft_package::complex_t;
+import fft_pkg::complex_t;
 
 module butterfly #(
 	parameter int W = 16,

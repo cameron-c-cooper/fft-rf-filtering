@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE.txt file or at
 // https://opensource.org/licenses/MIT.
 
-package fft_package;
+package fft_pkg;
 	typedef struct packed {
 		logic signed [15:0] re;
 		logic signed [15:0] im;

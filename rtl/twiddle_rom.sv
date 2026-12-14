@@ -6,7 +6,7 @@
 import fft_pkg::complex_t;
 
 // 256 pt radix 4 
-module twiddle_rom(
+module twiddle_rom #(
 	parameter int N2 = 128,
 	parameter int FRAC_BITS = 15,
 	parameter int ADDR_WIDTH = 7,

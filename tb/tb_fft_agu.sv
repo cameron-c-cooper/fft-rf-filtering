@@ -71,11 +71,11 @@ module tb_fft_agu;
 	);
 		logic [M-1:0] mask;
 		logic [M-1:0] k_ext;
-		mask   = (M'(1) << s) - M'(1);
+		mask   = (1 << s) - 1;
 		k_ext  = M'(k);
 		exp_a  = ((k_ext >> s) << (s + 1)) | (k_ext & mask);
 		exp_b  = exp_a | (M'(1) << s);
-		exp_tw = (k_ext[M-2:0] & ~mask[M-2:0]) << (M - 1 - s);
+		exp_tw = (k_ext & mask) << (M - 1 - s);
 	endtask
 
 	task automatic apply_reset();
@@ -209,7 +209,7 @@ module tb_fft_agu;
 	end
 
 	initial begin
-		$dumpfile("agu.vcd");
+		$dumpfile("build/agu.vcd");
 		$dumpvars(0, tb_fft_agu);
 		apply_reset();
 		verify_load();

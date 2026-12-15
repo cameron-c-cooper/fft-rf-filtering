@@ -2,7 +2,9 @@ TOP       := cycloneiv_top
 RTL       := $(wildcard rtl/*.sv)
 RTL_PKG   := $(filter %_pkg.sv,$(RTL))
 RTL_NPKG  := $(filter-out %_pkg.sv,$(RTL))
-TB        := tb/tb_butterfly.sv
+TB_BF     := tb/tb_butterfly.sv
+TB_AGU	  := tb/tb_fft_agu.sv
+
 
 QDIR      := quartus
 QPROJ     := $(QDIR)/$(TOP)
@@ -15,9 +17,14 @@ SOF       := $(QDIR)/output_files/$(TOP).sof
 lint:
 	verilator --lint-only -Wall $(RTL)
 
-sim:
+sim-butterfly:
 	mkdir -p build
-	iverilog -g2012 -o build/sim.vvp $(RTL_PKG) $(TB) $(RTL_NPKG)
+	iverilog -g2012 -o build/sim.vvp $(RTL_PKG) $(TB_BF) $(RTL_NPKG)
+	vvp build/sim.vvp
+
+sim-agu:
+	mkdir -p build
+	iverilog -g2012 -o build/sim.vvp $(RTL_PKG) $(TB_AGU) $(RTL_NPKG)
 	vvp build/sim.vvp
 
 proj: $(QSCRIPT) scripts/pin_assignments.tcl constraints/de2_115.sdc $(RTL)

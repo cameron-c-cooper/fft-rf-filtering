@@ -3,11 +3,7 @@
 // license that can be found in the LICENSE.txt file or at
 // https://opensource.org/licenses/MIT.
 
-import fft_pkg::complex_t;
-
-
 module fft_agu #(
-	parameter int WLEN = 32,
 	parameter int M = 8, // log2(256)
 	parameter int PIPE_LATENCY = 4 // TODO: Test this value
 ) (
@@ -15,14 +11,6 @@ module fft_agu #(
 	input logic rst_n,
 	input logic start,
 	input logic load_en,
-	input complex_t data_in,
-	input logic rw_addr_en, // this signal to the address MUXs switches between the read and write addr inputs
-	input logic bank_read_s, // s line that controls data read source to BFU
-	input logic [M-1:0] load_data_addr,
-	input logic [M-1:0] read_addr,
-	input logic [M-1:0] write_addr,
-	input complex_t x, // a block
-	input complex_t y, // b block
 	output logic [M-1:0] rd_addr_a,
 	output logic [M-1:0] rd_addr_b,
 	output logic [M-1:0] wr_addr_a,
@@ -30,8 +18,6 @@ module fft_agu #(
 	output logic [M-2:0] tw_addr,
 	output logic rama_we,
 	output logic ramb_we,
-	output complex_t g, // a block
-	output complex_t h, // b block
 	output logic bank_sel,
 	output logic done
 );
@@ -46,12 +32,19 @@ module fft_agu #(
 
 	state_t current_state;
 
-	logic rd_valid;
-	logic [$clog2(PIPE_LATENCY+1)-1:0] drain_counter ;
-	logic [M-1:0] load_counter;
+	logic is_loading;
+	logic pipe_wr_valid;
+	logic pipe_wr_bank_sel;
+	logic [M-1:0] pipe_wr_addr_a;
+	logic [M-1:0] pipe_wr_addr_b;
 
-	logic [2:0] stage_counter;
-	logic [6:0] butterfly_counter;
+	logic rd_valid;
+	logic [$clog2(PIPE_LATENCY+1)-1:0] drain_counter;
+	logic [M-1:0] load_counter;
+	logic [M-1:0] load_addr_rev;
+
+	logic [$clog2(M)-1:0] stage_counter;
+	logic [M-2:0] butterfly_counter;
 
 	always_comb begin
 		for (int i = 0; i < M; i++) begin
@@ -133,9 +126,11 @@ module fft_agu #(
 					end
 				end
 				DONE: begin
-					done <= 1'b1;
 					if (!start) begin
+						done <= 1'b0;
 						current_state <= IDLE;
+					end else begin
+						done <= 1'b1;
 					end
 				end
 				default: current_state <= IDLE;

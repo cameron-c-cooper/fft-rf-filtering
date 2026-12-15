@@ -81,9 +81,6 @@ def bit_reversal(x, N):
         res |= x & 1
         x >>= 1
     return res
-        
-
-
 
 def write_iq_file(filename, I, Q, hex=True):
     with open(filename, "w") as f:

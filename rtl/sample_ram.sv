@@ -10,13 +10,13 @@ module sample_ram #(
 ) (
 	input logic clk,
 	input logic we_a,
-	input [ADDR_WIDTH-1:0] addr_a,
-	input [DATA_WIDTH-1:0] din_a,
+	input logic [ADDR_WIDTH-1:0] addr_a,
+	input logic [DATA_WIDTH-1:0] din_a,
 	input logic we_b,
-	input [ADDR_WIDTH-1:0] addr_b,
-	input [DATA_WIDTH-1:0] din_b,
-	output [DATA_WIDTH-1:0] dout_a,
-	output [DATA_WIDTH-1:0] dout_b
+	input logic [ADDR_WIDTH-1:0] addr_b,
+	input logic [DATA_WIDTH-1:0] din_b,
+	output logic [DATA_WIDTH-1:0] dout_a,
+	output logic [DATA_WIDTH-1:0] dout_b
 );
 	(* ramstyle = "M9K" *)
 	logic [DATA_WIDTH-1:0] mem[0:(1<<ADDR_WIDTH)-1];

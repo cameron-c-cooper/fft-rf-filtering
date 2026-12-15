@@ -114,7 +114,7 @@ module tb_fft_core;
 	endtask
 
 	initial begin
-		$dumpfile("fft_core.vcd");
+		$dumpfile("build/fft_core.vcd");
 		$dumpvars(0, tb_fft_core);
 
 		$readmemh(INPUT_FILE, stim_mem);

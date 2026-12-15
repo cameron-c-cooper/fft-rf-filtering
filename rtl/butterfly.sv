@@ -19,7 +19,7 @@ module butterfly #(
 	input complex_t w,
 	output complex_t out0,
 	output complex_t out1,
-	output logic valid_out
+	output valid_out
 );
 
 	logic [2:0] valid_pipe;

@@ -11,10 +11,10 @@ module twiddle_rom #(
 	parameter int FRAC_BITS = 15,
 	parameter int ADDR_WIDTH = 7,
 	parameter int DATA_WIDTH = 32,
-	parameter string INIT_FILE = ""
+	parameter INIT_FILE = ""
 ) (
 	input logic clk,
-	input [ADDR_WIDTH:0] addr,
+	input logic [ADDR_WIDTH-1:0] addr,
 	output complex_t dout
 );
 

@@ -8,7 +8,6 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-from pathlib import Path
 
 # W_I, W_Q
 def calc_twiddle(n: int, q="q111"):
@@ -88,9 +87,9 @@ def write_iq_file(filename, I, Q, hex=True):
             if hex:
                 i_hex = int(i) & 0xffff
                 q_hex = int(q) & 0xffff
-                f.write(f"{i_hex:04X} {q_hex:04X}\n")
+                f.write(f"{i_hex:04X}{q_hex:04X}\n")
             else:
-                f.write(f"{int(i)} {int(q)}\n")
+                f.write(f"{int(i)}{int(q)}\n")
 
 # qam = generate_qam(4096)
 # print(qam[:20])
@@ -100,7 +99,7 @@ def write_iq_file(filename, I, Q, hex=True):
 N = 256
 
 a, b = calc_twiddle(N,"q115")
-write_iq_file("twiddle_rom.txt", a, b)
+write_iq_file("twiddle_rom.hex", a, b)
 
 x = generate_qam(32, M=16)/2
 
@@ -167,9 +166,9 @@ x_fixed = (I_fixed.astype(np.float64) + 1j * Q_fixed.astype(np.float64))/2**res_
 X_golden = np.fft.fft(x_fixed)
 X = radix2(x_fixed)
 
-write_iq_file("expected_bins.txt", buf_I * N/2**res_bits, buf_Q * N/2**res_bits)
+write_iq_file("golden_fft.hex", buf_I, buf_Q)
 
-# write_iq_file("qam_input.txt", I_fixed, Q_fixed)
+write_iq_file("qam_input.hex", I_fixed, Q_fixed)
 
 fig, (ax1, ax2) = plt.subplots(2,1,figsize=(12,5))
 ax1.plot(20*np.log10(np.abs(X_golden) + 1e-12))

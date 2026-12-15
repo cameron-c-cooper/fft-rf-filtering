@@ -19,6 +19,7 @@ module fft_agu #(
 	output logic rama_we,
 	output logic ramb_we,
 	output logic bank_sel,
+	output logic rd_valid,
 	output logic done
 );
 
@@ -38,7 +39,6 @@ module fft_agu #(
 	logic [M-1:0] pipe_wr_addr_a;
 	logic [M-1:0] pipe_wr_addr_b;
 
-	logic rd_valid;
 	logic [$clog2(PIPE_LATENCY+1)-1:0] drain_counter;
 	logic [M-1:0] load_counter;
 	logic [M-1:0] load_addr_rev;
@@ -46,16 +46,68 @@ module fft_agu #(
 	logic [$clog2(M)-1:0] stage_counter;
 	logic [M-2:0] butterfly_counter;
 
+	logic [M-1:0] addr_mask;
+	logic [M-1:0] k_ext;
+
+	logic [M-1:0] pipe_addr_a_sr [PIPE_LATENCY];
+	logic [M-1:0] pipe_addr_b_sr [PIPE_LATENCY];
+	logic pipe_bank_sr [PIPE_LATENCY];
+	logic pipe_valid_sr [PIPE_LATENCY];
+
+	logic [M-1:0] tw_addr_full;
+
+	// bit reverse
+	genvar gi;
+	generate
+		for (gi = 0; gi < M; gi++) begin : gen_bitrev
+			assign load_addr_rev[gi] = load_counter[M-1-gi];
+		end
+	endgenerate
+
 	always_comb begin
-		for (int i = 0; i < M; i++) begin
-			load_addr_rev[i] = load_counter[M-1-i];
+		addr_mask = (M'(1) << stage_counter) - M'(1);
+		k_ext = M'(butterfly_counter);
+		rd_addr_a = ((k_ext >> stage_counter) << (stage_counter + 1)) | (k_ext & addr_mask);
+		rd_addr_b = rd_addr_a | (M'(1) << stage_counter);
+		// tw_addr   = (butterfly_counter & ~addr_mask[M-2:0]) << (M - 1 - stage_counter);
+		tw_addr_full = (k_ext & addr_mask) << (M - 1 - stage_counter);
+		tw_addr = tw_addr_full[M-2:0];
+	end
+
+	// pipeline delay shift
+	always_ff @(posedge clk or negedge rst_n) begin
+		if (!rst_n) begin
+			for (int i = 0; i < PIPE_LATENCY; i++) begin
+				pipe_addr_a_sr[i] <= '0;
+				pipe_addr_b_sr[i] <= '0;
+				pipe_bank_sr[i] <= 1'b0;
+				pipe_valid_sr[i] <= 1'b0;
+			end
+		end else begin
+			pipe_addr_a_sr[0] <= rd_addr_a;
+			pipe_addr_b_sr[0] <= rd_addr_b;
+			pipe_bank_sr[0] <= bank_sel;
+			pipe_valid_sr[0] <= rd_valid;
+			for (int i = 1; i < PIPE_LATENCY; i++) begin
+				pipe_addr_a_sr[i] <= pipe_addr_a_sr[i-1];
+				pipe_addr_b_sr[i] <= pipe_addr_b_sr[i-1];
+				pipe_bank_sr[i] <= pipe_bank_sr[i-1];
+				pipe_valid_sr[i] <= pipe_valid_sr[i-1];
+			end
 		end
 	end
+
+	assign pipe_wr_addr_a = pipe_addr_a_sr[PIPE_LATENCY-1];
+	assign pipe_wr_addr_b = pipe_addr_b_sr[PIPE_LATENCY-1];
+	assign pipe_wr_bank_sel = pipe_bank_sr[PIPE_LATENCY-1];
+	assign pipe_wr_valid = pipe_valid_sr[PIPE_LATENCY-1];
 
 	always_comb begin
 		is_loading = ((current_state == IDLE) || (current_state == LOAD)) && load_en;
 		rama_we = is_loading || (pipe_wr_valid && (pipe_wr_bank_sel == 1'b1));
+		ramb_we = pipe_wr_valid && (pipe_wr_bank_sel == 1'b0);
 		wr_addr_a = is_loading ? load_addr_rev : pipe_wr_addr_a;
+		wr_addr_b = pipe_wr_addr_b;
 	end
 
 	always_ff @(posedge clk or negedge rst_n) begin
@@ -82,7 +134,7 @@ module fft_agu #(
 						current_state <= RUN;
 						rd_valid <= 1'b1;
 					end else if (load_en) begin
-						load_counter <= {{(M-1){1'B0}}, 1'b1};
+						load_counter <= {{(M-1){1'b0}}, 1'b1};
 						current_state <= LOAD;
 					end else begin
 						load_counter <= '0;

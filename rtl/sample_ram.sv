@@ -24,6 +24,12 @@ module sample_ram #(
 	initial begin
 		if (INIT_FILE != "") begin
 			$readmemh(INIT_FILE, mem);
+		end else begin
+			for (int i = 0; i < (1 << ADDR_WIDTH); i++) begin
+				mem[i] = '0;
+			end
+			dout_a = '0;
+			dout_b = '0;
 		end
 	end
 
